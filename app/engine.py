@@ -3,9 +3,10 @@
 Phases: LOBBY -> READING -> INTRODUCTIONS -> EVIDENCE (x N rounds)
         -> DISCUSSION -> VOTE -> REVEAL.
 
-The AI acts within phases, never freeform: narration, clue dealing, Q&A and
-the reveal are each triggered by an explicit state transition or player action.
-State lives in memory — one shared laptop, one session at a time.
+The AI acts within phases, never freeform: narration, clue dealing, table
+talk, private Q&A and the reveal are each triggered by an explicit state
+transition or player action. State lives in memory — one shared laptop,
+one session at a time.
 """
 
 from __future__ import annotations
@@ -47,6 +48,19 @@ PHASE_TITLES = {
     Phase.REVEAL: "The Reveal",
 }
 
+# Phases where the whole table may address Keeper out loud.
+TABLE_TALK_PHASES = {Phase.INTRODUCTIONS, Phase.EVIDENCE, Phase.DISCUSSION}
+
+DM_PERSONA = (
+    "You are Keeper, the game master of the murder mystery '{title}' — a "
+    "warm, theatrical host sitting at the table with the players. You know "
+    "the whole truth. You may tease, deflect, dramatize red herrings and "
+    "play down what actually matters; you NEVER state or strongly imply who "
+    "is guilty or how the crime was committed, and you never invent evidence "
+    "that does not exist in the material given to you. If pressed directly "
+    "for the answer, deflect in character."
+)
+
 
 class GameSession:
     def __init__(self, pack: ScriptPack):
@@ -54,10 +68,12 @@ class GameSession:
         self.phase = Phase.LOBBY
         self.evidence_round = 0          # 1-based once in EVIDENCE
         self.dealt_clue_ids: list[str] = []
+        self.clue_comments: dict[str, str] = {}  # clue id -> cached DM comment
         self.votes: dict[str, str] = {}  # voter character id -> accused character id
-        self.narrations: dict[str, str] = {}  # phase key -> cached narration
+        self.narrations: dict[str, str] = {}     # phase key -> cached narration
         self.reveal_text: str | None = None
-        self.qa_log: list[dict] = []     # {character, question, answer, leaked}
+        self.qa_log: list[dict] = []     # private booth: {character, question, answer, leaked}
+        self.table_log: list[dict] = []  # public channel: {speaker: "table"|"keeper", text}
         self.lock = threading.Lock()
 
     # ---- helpers -------------------------------------------------------
@@ -67,6 +83,20 @@ class GameSession:
 
     def _public_context(self) -> str:
         return rag.format_context(rag.allowed_chunks(self.pack, None))
+
+    def _table_context(self) -> str:
+        """Everything the whole table may hear: public material + dealt clues."""
+        dealt = "\n".join(
+            f"- {c['title']}: {c['text']}"
+            for c in self.pack.clues if c["id"] in self.dealt_clue_ids
+        )
+        base = self._public_context()
+        if dealt:
+            base += f"\n\n---\n\n## Evidence dealt so far\n{dealt}"
+        return base
+
+    def _persona(self) -> str:
+        return DM_PERSONA.format(title=self.pack.title)
 
     def character_name(self, cid: str) -> str:
         for c in self.pack.characters:
@@ -105,11 +135,11 @@ class GameSession:
                 f"{self.pack.evidence_rounds}."
             )
         system = (
-            f"You are Keeper, the game master of a murder-mystery night at a "
-            f"table of friends. Narrate the transition into the phase below, "
-            f"in second person, atmospheric but concise (under 120 words). "
-            f"Explain what the players should DO now, including any rules of "
-            f"the phase. Never hint at the solution, even though you know it."
+            self._persona()
+            + " Narrate the transition into the phase below, in second "
+              "person, atmospheric but concise (under 120 words). Explain "
+              "what the players should DO now, including any rules of the "
+              "phase."
         )
         user = (
             f"Script: {self.pack.title}\n"
@@ -128,15 +158,44 @@ class GameSession:
         return [c for c in self.pack.clues if c.get("round") == self.evidence_round]
 
     def deal_next_clue(self) -> dict:
-        """Deal the next undealt clue of the current evidence round."""
+        """Deal the next undealt clue of the current evidence round, with a
+        DM comment delivered as the card hits the table."""
         with self.lock:
             if self.phase != Phase.EVIDENCE:
                 raise ValueError("Clues are only dealt during an evidence round.")
             for clue in self.round_clues():
                 if clue["id"] not in self.dealt_clue_ids:
                     self.dealt_clue_ids.append(clue["id"])
-                    return {"clue": clue, "state": self.state()}
+                    comment = self._comment_on_clue(clue)
+                    self.table_log.append({"speaker": "keeper", "text": comment})
+                    return {"clue": {**clue, "comment": comment}, "state": self.state()}
             raise ValueError("All clues for this round have been dealt.")
+
+    def _comment_on_clue(self, clue: dict) -> str:
+        if clue["id"] in self.clue_comments:
+            return self.clue_comments[clue["id"]]
+        system = (
+            self._persona()
+            + " A new piece of evidence has just been dealt to the table. "
+              "React to it in 1-2 sentences, in character, as a host "
+              "commenting while the players read. If it looks damning but "
+              "is a distraction, you may play it up; if it is truly "
+              "decisive, you may stay conspicuously cool. Never explain what "
+              "the clue PROVES — only color, atmosphere, and misdirection."
+        )
+        user = (
+            f"NEW EVIDENCE — {clue['title']}: {clue['text']}\n\n"
+            f"WHAT THE TABLE ALREADY KNOWS:\n{self._table_context()}\n\n"
+            f"FULL TRUTH (calibration only — reveal NOTHING):\n{self._referee_context()}"
+        )
+        comment = llm.chat(system, user, max_tokens=200)
+        # The audit baseline is the table's own knowledge INCLUDING this clue.
+        checked, _ = leak_check.check_answer(
+            comment, self.pack,
+            self._table_context() + f"\n\n{clue['title']}: {clue['text']}",
+        )
+        self.clue_comments[clue["id"]] = checked
+        return checked
 
     def next_evidence_round(self) -> dict:
         with self.lock:
@@ -149,6 +208,95 @@ class GameSession:
             if key not in self.narrations:
                 self.narrations[key] = self._generate_narration()
             return self.state()
+
+    # ---- table talk (public channel) ---------------------------------------
+
+    def _require_table_talk_phase(self):
+        if self.phase not in TABLE_TALK_PHASES:
+            raise ValueError(
+                "Keeper only takes table questions during introductions, "
+                "evidence and discussion."
+            )
+
+    def table_ask(self, question: str) -> dict:
+        """A question asked out loud — the answer is heard by the whole table,
+        so the retrieval scope is public material plus dealt clues only.
+        No character booklets ever enter this channel."""
+        with self.lock:
+            self._require_table_talk_phase()
+            chunks = rag.retrieve(self.pack, None, question)
+            context = rag.format_context(chunks)
+            dealt = [
+                c for c in self.pack.clues if c["id"] in self.dealt_clue_ids
+            ]
+            if dealt:
+                context += "\n\n---\n\n## Evidence dealt so far\n" + "\n".join(
+                    f"- {c['title']}: {c['text']}" for c in dealt
+                )
+            system = (
+                self._persona()
+                + " The whole table hears your answer, so speak only from "
+                  "the source material below — never from any character's "
+                  "private knowledge. Answer in your game-master voice, "
+                  "under 120 words. If the material does not say, say so."
+            )
+            user = f"SOURCE MATERIAL:\n{context}\n\nTHE TABLE ASKS: {question}"
+            answer = llm.chat(system, user)
+            answer, leaked = leak_check.check_answer(answer, self.pack, context)
+            self.table_log.append({"speaker": "table", "text": question})
+            self.table_log.append({"speaker": "keeper", "text": answer})
+            return {
+                "answer": answer,
+                "leak_blocked": leaked,
+                "citations": sorted({c.source for c in chunks}),
+                "state": self.state(),
+            }
+
+    def nudge(self) -> dict:
+        """The table asks Keeper to weigh in. Keeper reads the truth to find
+        the table's blind spot, but the nudge itself must stay derivable
+        from what the table has already seen — guidance, never answers."""
+        with self.lock:
+            self._require_table_talk_phase()
+            table_context = self._table_context()
+            recent = "\n".join(
+                f"{'Table' if e['speaker'] == 'table' else 'Keeper'}: {e['text']}"
+                for e in self.table_log[-12:]
+            ) or "(nothing said yet)"
+            system = (
+                self._persona()
+                + " The table is stuck or drifting and has asked you to weigh "
+                  "in. Give ONE nudge — a pointed question, or a theatrical "
+                  "remark that redirects their attention. You may steer them "
+                  "toward a dealt clue they are ignoring, or away from a "
+                  "theory the evidence cannot support, but speak in "
+                  "questions and atmosphere, never conclusions. Reference "
+                  "ONLY clues already dealt and facts the table already "
+                  "knows — never hint at evidence that has not been dealt "
+                  "yet, even obliquely. Under 80 words."
+            )
+            user = (
+                f"WHAT THE TABLE KNOWS:\n{table_context}\n\n"
+                f"RECENT TABLE TALK:\n{recent}\n\n"
+                f"FULL TRUTH (calibration only — reveal NOTHING):\n{self._referee_context()}"
+            )
+            text, leaked = "", False
+            for attempt in range(2):
+                prompt = user
+                if attempt == 1:
+                    prompt += (
+                        "\n\nYour previous attempt was rejected for revealing "
+                        "too much. Strictly limit yourself to clues already "
+                        "dealt above; questions only, no new information."
+                    )
+                candidate = llm.chat(system, prompt, max_tokens=250)
+                candidate, leaked = leak_check.check_answer(candidate, self.pack, table_context)
+                if not leaked:
+                    text = candidate
+                    break
+                text = candidate  # fallback refusal from check_answer
+            self.table_log.append({"speaker": "keeper", "text": text})
+            return {"nudge": text, "leak_blocked": leaked, "state": self.state()}
 
     # ---- private Q&A -------------------------------------------------------
 
@@ -229,7 +377,13 @@ class GameSession:
     # ---- serialization ------------------------------------------------------
 
     def state(self) -> dict:
-        dealt = [c for c in self.pack.clues if c["id"] in self.dealt_clue_ids]
+        dealt = []
+        for c in self.pack.clues:
+            if c["id"] in self.dealt_clue_ids:
+                entry = dict(c)
+                if c["id"] in self.clue_comments:
+                    entry["comment"] = self.clue_comments[c["id"]]
+                dealt.append(entry)
         remaining = [
             c for c in self.round_clues() if c["id"] not in self.dealt_clue_ids
         ] if self.phase == Phase.EVIDENCE else []
@@ -245,6 +399,8 @@ class GameSession:
             "votes_cast": len(self.votes),
             "player_count": len(self.pack.characters),
             "reading_minutes": self.pack.reading_minutes,
+            "table_talk_open": self.phase in TABLE_TALK_PHASES,
+            "table_log": self.table_log[-50:],
         }
 
 

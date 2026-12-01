@@ -72,6 +72,25 @@
   .clue h3 { color: var(--gold); font-size: 15px; font-weight: normal; margin-bottom: 8px; }
   .clue p { color: var(--text); font-size: 14px; line-height: 1.6; }
   .clue .rd { color: var(--gold-dim); font-size: 11px; letter-spacing: 1px; margin-top: 10px; }
+  .clue .comment {
+    color: var(--dim); font-style: italic; font-size: 13px; line-height: 1.5;
+    margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px;
+  }
+
+  /* table talk */
+  #table-talk { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 20px; }
+  #table-talk h3 { color: var(--gold); font-weight: normal; margin-bottom: 4px; }
+  #table-log {
+    background: var(--panel); border-radius: 6px; padding: 16px 18px;
+    max-height: 40vh; overflow-y: auto; margin: 14px 0;
+  }
+  .tl-q { color: var(--gold); margin: 10px 0 4px; }
+  .tl-k { color: var(--text); font-style: italic; line-height: 1.6; white-space: pre-wrap; margin-bottom: 10px; }
+  #table-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  #table-input {
+    flex: 1; min-width: 240px; background: var(--panel2); border: 1px solid var(--line);
+    color: var(--text); padding: 12px 14px; font-family: inherit; font-size: 15px; border-radius: 3px;
+  }
 
   /* vote */
   .char-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin: 16px 0; }
@@ -161,6 +180,17 @@
     <button id="btn-reveal" class="primary">Reveal the Truth</button>
     <div id="reveal-text" class="hidden" style="margin-top:20px"></div>
   </div>
+
+  <div id="table-talk" class="hidden">
+    <h3>🗣️ Table Talk — Keeper is listening</h3>
+    <p class="hint">Ask Keeper anything out loud — rules, the setting, what a clue says. Everyone hears the answer, so Keeper speaks only of what the whole table may know. Stuck? Ask Keeper to weigh in.</p>
+    <div id="table-log"><p class="spinner">Nothing said yet.</p></div>
+    <div id="table-row">
+      <input id="table-input" placeholder="The table asks…" autocomplete="off">
+      <button id="btn-table-ask" class="primary">Ask Keeper</button>
+      <button id="btn-nudge">🎲 Keeper, weigh in</button>
+    </div>
+  </div>
 </div>
 
 <div id="booth">
@@ -249,6 +279,9 @@ function render(state) {
   if (state.phase === 'reading') startTimer(state.reading_minutes);
   else stopTimer();
 
+  $('table-talk').classList.toggle('hidden', !state.table_talk_open);
+  if (state.table_talk_open) renderTableLog(state.table_log);
+
   if (state.phase === 'evidence') renderEvidence(state);
   if (state.phase === 'vote') renderVote(state);
 }
@@ -280,9 +313,29 @@ function renderEvidence(state) {
   state.dealt_clues.forEach(c => {
     const d = document.createElement('div');
     d.className = 'clue';
-    d.innerHTML = `<h3>🂠 ${c.title}</h3><p>${c.text}</p><div class="rd">ROUND ${c.round}</div>`;
+    d.innerHTML = `<h3>🂠 ${c.title}</h3><p>${c.text}</p>` +
+      (c.comment ? `<div class="comment">🕯️ Keeper: ${c.comment}</div>` : '') +
+      `<div class="rd">ROUND ${c.round}</div>`;
     box.appendChild(d);
   });
+}
+
+function renderTableLog(log) {
+  const box = $('table-log');
+  box.innerHTML = '';
+  if (!log.length) { box.innerHTML = '<p class="spinner">Nothing said yet.</p>'; return; }
+  log.forEach(e => {
+    const d = document.createElement('div');
+    if (e.speaker === 'table') {
+      d.className = 'tl-q';
+      d.textContent = `Table: ${e.text}`;
+    } else {
+      d.className = 'tl-k';
+      d.textContent = `🕯️ ${e.text}`;
+    }
+    box.appendChild(d);
+  });
+  box.scrollTop = box.scrollHeight;
 }
 
 let voteFor = null;
@@ -348,6 +401,38 @@ $('btn-reset').onclick = async () => {
   if (!confirm('End this game and return to the lobby?')) return;
   await api('/api/session/reset', {});
   location.reload();
+};
+
+/* ---------- table talk ---------- */
+async function tableAsk() {
+  const q = $('table-input').value.trim();
+  if (!q) return;
+  $('table-input').value = '';
+  const log = $('table-log');
+  if (log.querySelector('.spinner')) log.innerHTML = '';
+  log.insertAdjacentHTML('beforeend',
+    `<div class="tl-q">Table: ${q.replace(/</g,'&lt;')}</div><div class="tl-k spinner">Keeper considers…</div>`);
+  log.scrollTop = log.scrollHeight;
+  try {
+    const r = await api('/api/table/ask', { question: q });
+    render(r.state);
+  } catch(e) {
+    log.lastElementChild.textContent = 'Keeper waves the question off. (Not now.)';
+  }
+}
+$('btn-table-ask').onclick = tableAsk;
+$('table-input').addEventListener('keydown', e => { if (e.key === 'Enter') tableAsk(); });
+
+$('btn-nudge').onclick = async () => {
+  $('btn-nudge').disabled = true;
+  $('btn-nudge').textContent = 'Keeper thinks…';
+  try {
+    const r = await api('/api/table/nudge', null, 'POST');
+    render(r.state);
+  } finally {
+    $('btn-nudge').disabled = false;
+    $('btn-nudge').textContent = '🎲 Keeper, weigh in';
+  }
 };
 
 /* ---------- private booth ---------- */

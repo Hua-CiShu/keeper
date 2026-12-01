@@ -134,6 +134,8 @@ elif state["phase"] == "evidence":
         with st.container(border=True):
             st.markdown(f"**🂠 {clue['title']}** · *round {clue['round']}*")
             st.write(clue["text"])
+            if clue.get("comment"):
+                st.caption(f"🕯️ Keeper: *{clue['comment']}*")
 
 elif state["phase"] == "vote":
     st.write(f"Votes cast: **{state['votes_cast']}/{state['player_count']}**")
@@ -155,6 +157,28 @@ elif state["phase"] == "reveal":
     elif st.button("🔥 Reveal the Truth", type="primary"):
         with st.spinner("Consulting the truth…"):
             game.generate_reveal()
+        st.rerun()
+
+# ---------------------------------------------------------------- table talk
+if state["table_talk_open"]:
+    st.divider()
+    st.subheader("🗣️ Table Talk — Keeper is listening")
+    st.caption("Ask Keeper out loud — everyone hears the answer, so Keeper speaks "
+               "only of what the whole table may know. Stuck? Ask Keeper to weigh in.")
+    for entry in game.table_log[-50:]:
+        if entry["speaker"] == "table":
+            st.markdown(f"**Table:** {entry['text']}")
+        else:
+            st.markdown(f"🕯️ *{entry['text']}*")
+    q = st.text_input("The table asks…", key="table-ask-box")
+    c1, c2 = st.columns(2)
+    if c1.button("Ask Keeper", type="primary") and q.strip():
+        with st.spinner("Keeper considers…"):
+            game.table_ask(q.strip())
+        st.rerun()
+    if c2.button("🎲 Keeper, weigh in"):
+        with st.spinner("Keeper thinks…"):
+            game.nudge()
         st.rerun()
 
 elif state["phase"] in ("lobby", "introductions", "discussion"):

@@ -26,6 +26,10 @@ class AskRequest(BaseModel):
     question: str
 
 
+class TableAskRequest(BaseModel):
+    question: str
+
+
 class VoteRequest(BaseModel):
     voter_id: str
     accused_id: str
@@ -105,6 +109,22 @@ def api_booklet(character_id: str):
 def api_ask(req: AskRequest):
     try:
         return engine.get_session().ask(req.character_id, req.question)
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+
+
+@app.post("/api/table/ask")
+def api_table_ask(req: TableAskRequest):
+    try:
+        return engine.get_session().table_ask(req.question)
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+
+
+@app.post("/api/table/nudge")
+def api_table_nudge():
+    try:
+        return engine.get_session().nudge()
     except ValueError as e:
         raise HTTPException(409, str(e))
 
