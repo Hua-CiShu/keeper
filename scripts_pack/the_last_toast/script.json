@@ -1,0 +1,81 @@
+{
+  "title": "The Last Toast",
+  "tagline": "A vineyard anniversary dinner. Four guests. One glass of poisoned port.",
+  "reading_minutes": 8,
+  "evidence_rounds": 2,
+  "murderer": "marcus",
+  "guarded_facts": [
+    "marcus is the murderer",
+    "marcus is the killer",
+    "the murderer is marcus",
+    "the killer is marcus",
+    "marcus killed",
+    "marcus poisoned",
+    "poisoned the decanter",
+    "poisoned the port"
+  ],
+  "characters": [
+    {
+      "id": "ava",
+      "name": "Ava Chen",
+      "role": "The Business Partner",
+      "public_blurb": "Co-owner of Crosshill Vineyard. Elegant, sharp, and quietly furious about something tonight."
+    },
+    {
+      "id": "marcus",
+      "name": "Marcus Webb",
+      "role": "The Sommelier",
+      "public_blurb": "Julian's trusted wine expert for a decade. Charming, precise, always near the cellar."
+    },
+    {
+      "id": "elena",
+      "name": "Elena Voss",
+      "role": "The Novelist",
+      "public_blurb": "A bestselling crime novelist researching her next book. Watches everyone, writes everything down."
+    },
+    {
+      "id": "daniel",
+      "name": "Daniel Reyes",
+      "role": "The Chef",
+      "public_blurb": "Tonight's private chef. Hot-tempered, brilliant, and visibly on edge since the afternoon."
+    }
+  ],
+  "clues": [
+    {
+      "id": "c1",
+      "round": 1,
+      "title": "The Waiter's Statement",
+      "text": "A waiter testifies: only Marcus Webb handled the port decanter tonight. He decanted it alone in the cellar at 9:30 and carried it up himself, as he always insisted on doing with rare vintages."
+    },
+    {
+      "id": "c2",
+      "round": 1,
+      "title": "Julian's Notebook Page",
+      "text": "Torn from Julian's desk diary, dated three days ago: 'M.W. again. The bottles don't lie. Friday, I put an end to this — announcement at the toast.'"
+    },
+    {
+      "id": "c3",
+      "round": 1,
+      "title": "The Shattered Glass",
+      "text": "A champagne coupe lies shattered in the kitchen sink, rinsed. Daniel admits he broke it during his argument with Julian in the afternoon — hours before dinner was served."
+    },
+    {
+      "id": "c4",
+      "round": 2,
+      "title": "The Customs Receipt",
+      "text": "Found in the cellar office: a customs receipt for a crate of 'glassware' from Lisbon, signed for by Marcus Webb. The crate, still in the cellar, holds counterfeit bottles of the vineyard's flagship 1998 vintage, already re-labeled."
+    },
+    {
+      "id": "c5",
+      "round": 2,
+      "title": "Elena's Research Notes",
+      "text": "Pages from Elena's notebook detail sweet-tasting toxins 'undetectable in fortified wine' — research for her novel, she insists. The margin notes are dated over the past six months, long before tonight."
+    },
+    {
+      "id": "c6",
+      "round": 2,
+      "title": "The Early Decanter",
+      "text": "Kitchen staff confirm the decanter of port was already on the dining table by 9:50, forty minutes before the toast. House custom was to decant at the table, at the moment of serving."
+    }
+  ]
+}

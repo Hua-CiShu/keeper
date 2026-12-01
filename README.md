@@ -1,0 +1,82 @@
+# Keeper — AI Game Master (Single-Device Edition)
+
+One laptop at the table, four players, zero human hosts. Keeper runs a full
+Jubensha (script murder) night: narrating phases, dealing clue cards, answering
+private questions without spoilers, and delivering the reveal after the vote.
+
+## Architecture
+
+```
+app/
+  config.py         env-based settings (LLM provider, flags)
+  llm.py            OpenAI-compatible client + offline mock mode
+  script_loader.py  script pack -> scope-tagged knowledge chunks
+  rag.py            role-scoped retrieval (security boundary) + keyword ranking
+  leak_check.py     pre-display spoiler check (guarded facts + LLM audit)
+  engine.py         explicit game state machine + narration/vote/reveal
+  main.py           FastAPI routes
+  static/index.html the table console (plain HTML/JS)
+scripts_pack/
+  the_last_toast/   original 4-player demo mystery (~30 min)
+```
+
+The AI core (`rag` + `engine` + `leak_check`) is UI-agnostic, so the same
+logic maps onto a Streamlit console or a Dify chatflow (phase routing +
+metadata-filtered knowledge) later.
+
+**Spoiler safety, two layers:** (1) every chunk is tagged `public` /
+`character:<id>` / `referee` and filtered server-side before any prompt is
+built — player Q&A can never retrieve referee content; (2) every generated
+answer passes a leak check (guarded-fact scan + optional LLM audit) before
+display.
+
+## Run locally
+
+```bash
+cd keeper
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt python-dotenv
+cp .env.example .env        # paste your API key into .env
+uvicorn app.main:app --reload
+```
+
+Open http://localhost:8000, pick **The Last Toast**, and play.
+
+No API key yet? It runs anyway in mock mode (canned responses) so you can
+click through the full flow: `KEEPER_MOCK_LLM=1 uvicorn app.main:app`.
+
+### Switching LLM providers (`.env`)
+
+| Provider | `LLM_BASE_URL` | `LLM_MODEL` |
+|---|---|---|
+| DeepSeek (default) | `https://api.deepseek.com` | `deepseek-chat` |
+| Moonshot/Kimi | `https://api.moonshot.cn/v1` | `moonshot-v1-32k` |
+| OpenAI | `https://api.openai.com/v1` | `gpt-4o-mini` |
+
+## Deploy to Render
+
+1. Push this `keeper/` folder to a GitHub repo.
+2. Render → New → Blueprint → pick the repo (uses `render.yaml`), or
+   New → Web Service with:
+   - Build: `pip install -r requirements.txt python-dotenv`
+   - Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+3. Add env vars `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` in the dashboard.
+
+Note: game state lives in memory (one table session at a time) — a restart
+resets the game, which is acceptable for a hosted demo night.
+
+## Game flow
+
+Gathering → Reading (timed, private booth) → Introductions →
+Evidence rounds ×2 (tap to deal clue cards) → Discussion →
+Vote (private, honor system) → AI Reveal.
+
+## Writing your own script pack
+
+Copy `scripts_pack/the_last_toast/` and edit:
+
+- `script.json` — characters, clues (with round numbers), `murderer`,
+  `guarded_facts` (phrases the leak checker must never let through)
+- `public/*.md` — known to everyone
+- `characters/<id>.md` — private booklet for that character
+- `referee/*.md` — the full truth; never served to players

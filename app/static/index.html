@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keeper — AI Game Master</title>
+<style>
+  :root {
+    --bg: #0d0b12; --panel: #17131f; --panel2: #1f1929; --line: #332a44;
+    --gold: #c9a24b; --gold-dim: #8a713a; --text: #e8e2d5; --dim: #9a90a8;
+    --red: #b3402e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text); min-height: 100vh;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  button {
+    font-family: inherit; cursor: pointer; border: 1px solid var(--gold-dim);
+    background: transparent; color: var(--gold); padding: 10px 22px;
+    font-size: 15px; letter-spacing: 1px; border-radius: 3px; transition: all .2s;
+  }
+  button:hover:not(:disabled) { background: var(--gold); color: #0d0b12; }
+  button:disabled { opacity: .35; cursor: default; }
+  button.primary { background: var(--gold); color: #0d0b12; font-weight: bold; }
+  button.primary:hover:not(:disabled) { background: #e0bb62; }
+  button.danger { border-color: var(--red); color: var(--red); }
+  button.danger:hover { background: var(--red); color: #fff; }
+
+  /* ---------- landing ---------- */
+  #landing { max-width: 760px; margin: 0 auto; padding: 8vh 24px; text-align: center; }
+  #landing h1 { font-size: 56px; color: var(--gold); letter-spacing: 6px; font-weight: normal; }
+  #landing .sub { color: var(--dim); margin: 12px 0 48px; font-style: italic; }
+  .script-card {
+    border: 1px solid var(--line); background: var(--panel); border-radius: 6px;
+    padding: 28px; margin: 16px 0; cursor: pointer; transition: border-color .2s;
+  }
+  .script-card:hover { border-color: var(--gold); }
+  .script-card h2 { color: var(--gold); font-weight: normal; }
+  .script-card p { color: var(--dim); margin-top: 8px; font-style: italic; }
+  .script-card .meta { color: var(--gold-dim); font-size: 13px; margin-top: 10px; letter-spacing: 1px; }
+
+  /* ---------- game shell ---------- */
+  #game { display: none; max-width: 960px; margin: 0 auto; padding: 20px 24px 60px; }
+  #topbar {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 24px;
+  }
+  #topbar .title { color: var(--gold); font-size: 20px; margin-right: auto; }
+  #phase-pill {
+    border: 1px solid var(--gold-dim); color: var(--gold); border-radius: 20px;
+    padding: 5px 16px; font-size: 13px; letter-spacing: 2px; text-transform: uppercase;
+  }
+  #narration {
+    background: var(--panel); border-left: 3px solid var(--gold); border-radius: 0 6px 6px 0;
+    padding: 20px 24px; margin-bottom: 24px; font-style: italic; line-height: 1.7;
+    white-space: pre-wrap; color: #d8cfbc;
+  }
+  .hint { color: var(--dim); font-size: 14px; line-height: 1.6; margin-bottom: 18px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+
+  /* timer */
+  #timer { font-size: 44px; color: var(--gold); text-align: center; margin: 20px 0; letter-spacing: 4px; }
+
+  /* clues */
+  #clues { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin: 18px 0; }
+  .clue {
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 6px;
+    padding: 16px 18px; animation: dealin .5s ease;
+  }
+  @keyframes dealin { from { opacity: 0; transform: translateY(12px) rotate(-1deg); } }
+  .clue h3 { color: var(--gold); font-size: 15px; font-weight: normal; margin-bottom: 8px; }
+  .clue p { color: var(--text); font-size: 14px; line-height: 1.6; }
+  .clue .rd { color: var(--gold-dim); font-size: 11px; letter-spacing: 1px; margin-top: 10px; }
+
+  /* vote */
+  .char-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin: 16px 0; }
+  .char-card {
+    border: 1px solid var(--line); background: var(--panel2); border-radius: 6px;
+    padding: 16px; cursor: pointer; text-align: center; transition: border-color .2s;
+  }
+  .char-card:hover { border-color: var(--gold); }
+  .char-card.selected { border-color: var(--gold); background: #2a2140; }
+  .char-card h3 { color: var(--gold); font-weight: normal; font-size: 17px; }
+  .char-card .role { color: var(--dim); font-size: 12px; margin-top: 4px; }
+
+  /* reveal */
+  #reveal-text {
+    background: var(--panel); border: 1px solid var(--gold-dim); border-radius: 6px;
+    padding: 28px; line-height: 1.8; white-space: pre-wrap;
+  }
+
+  /* ---------- private booth ---------- */
+  #booth {
+    display: none; position: fixed; inset: 0; background: var(--bg); z-index: 10;
+    padding: 40px 24px; overflow-y: auto;
+  }
+  #booth-inner { max-width: 720px; margin: 0 auto; }
+  #booth h2 { color: var(--gold); font-weight: normal; margin-bottom: 6px; }
+  #booth .warn { color: var(--dim); font-size: 13px; font-style: italic; margin-bottom: 20px; }
+  .booth-tabs { display: flex; gap: 10px; margin: 18px 0; }
+  #booth-booklet { line-height: 1.8; white-space: pre-wrap; background: var(--panel); border-radius: 6px; padding: 24px; }
+  #booth-chat { background: var(--panel); border-radius: 6px; padding: 18px; max-height: 46vh; overflow-y: auto; margin-bottom: 12px; }
+  .qa-q { color: var(--gold); margin: 10px 0 4px; }
+  .qa-a { color: var(--text); line-height: 1.6; white-space: pre-wrap; margin-bottom: 12px; }
+  .qa-src { color: var(--gold-dim); font-size: 11px; margin-bottom: 14px; }
+  #ask-row { display: flex; gap: 10px; }
+  #ask-input {
+    flex: 1; background: var(--panel2); border: 1px solid var(--line); color: var(--text);
+    padding: 12px 14px; font-family: inherit; font-size: 15px; border-radius: 3px;
+  }
+  #booth-clear { width: 100%; padding: 14px; font-size: 16px; margin-top: 24px; }
+  .hidden { display: none !important; }
+  .spinner { color: var(--dim); font-style: italic; }
+</style>
+</head>
+<body>
+
+<div id="landing">
+  <h1>KEEPER</h1>
+  <p class="sub">An AI game master for your murder-mystery night. Four friends, one laptop, zero hosts.</p>
+  <div id="script-list"><p class="spinner">Summoning scripts…</p></div>
+</div>
+
+<div id="game">
+  <div id="topbar">
+    <span class="title" id="game-title"></span>
+    <span id="phase-pill"></span>
+    <button id="btn-booth">🎭 Private Booth</button>
+    <button id="btn-next" class="primary">Next Phase →</button>
+    <button id="btn-reset" class="danger">Reset</button>
+  </div>
+  <div id="narration"></div>
+
+  <div id="phase-reading" class="hidden">
+    <p class="hint">Each player: step up alone, open the <b>Private Booth</b>, choose your character, and read your booklet. Then clear the screen for the next player. Honor system — the same as passing around the organizer's manual.</p>
+    <div id="timer"></div>
+  </div>
+
+  <div id="phase-evidence" class="hidden">
+    <div class="row">
+      <span id="round-label" class="hint" style="margin:0"></span>
+      <button id="btn-deal" class="primary">Deal Clue Card</button>
+      <button id="btn-next-round" class="hidden">Begin Next Round →</button>
+    </div>
+    <div id="clues"></div>
+  </div>
+
+  <div id="phase-vote" class="hidden">
+    <p class="hint">Vote privately, one at a time, in the booth of honor: click your own character below, name your suspect, confirm, then hand over the laptop. <span id="vote-progress"></span></p>
+    <div id="vote-step1">
+      <div class="char-grid" id="vote-chars"></div>
+    </div>
+    <div id="vote-step2" class="hidden">
+      <p class="hint" id="vote-who"></p>
+      <div class="char-grid" id="vote-suspects"></div>
+    </div>
+  </div>
+
+  <div id="phase-reveal" class="hidden">
+    <button id="btn-reveal" class="primary">Reveal the Truth</button>
+    <div id="reveal-text" class="hidden" style="margin-top:20px"></div>
+  </div>
+</div>
+
+<div id="booth">
+  <div id="booth-inner">
+    <div id="booth-pick">
+      <h2>Private Booth</h2>
+      <p class="warn">Everyone else: look away. Choose yourself.</p>
+      <div class="char-grid" id="booth-chars"></div>
+    </div>
+    <div id="booth-room" class="hidden">
+      <h2 id="booth-name"></h2>
+      <p class="warn">Private. Only you should be looking. Everything here is filtered to what YOUR character may know.</p>
+      <div class="booth-tabs">
+        <button id="tab-booklet" class="primary">📖 My Booklet</button>
+        <button id="tab-ask">🕯️ Ask Keeper</button>
+      </div>
+      <div id="booth-booklet"></div>
+      <div id="booth-ask" class="hidden">
+        <div id="booth-chat"></div>
+        <div id="ask-row">
+          <input id="ask-input" placeholder="Ask about the setting, the timeline, what you saw…" autocomplete="off">
+          <button id="btn-ask" class="primary">Ask</button>
+        </div>
+      </div>
+      <button id="booth-clear" class="danger">🧹 Clear Screen &amp; Step Away</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let SCRIPT = null;
+let timerInt = null;
+
+const $ = id => document.getElementById(id);
+const api = async (path, body, method) => {
+  const opt = { method: method || (body == null ? 'GET' : 'POST'), headers: {} };
+  if (body != null) {
+    opt.headers['Content-Type'] = 'application/json';
+    opt.body = JSON.stringify(body);
+  }
+  const r = await fetch(path, opt);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) { alert(data.detail || 'Something went wrong.'); throw new Error(data.detail); }
+  return data;
+};
+
+/* ---------- landing ---------- */
+async function loadScripts() {
+  const { scripts } = await api('/api/scripts');
+  const list = $('script-list');
+  list.innerHTML = '';
+  scripts.forEach(s => {
+    const d = document.createElement('div');
+    d.className = 'script-card';
+    d.innerHTML = `<h2>${s.title}</h2><p>${s.tagline}</p><div class="meta">${s.player_count} PLAYERS · AI-HOSTED</div>`;
+    d.onclick = () => startGame(s.id);
+    list.appendChild(d);
+  });
+}
+
+async function startGame(id) {
+  const data = await api('/api/session/start', { script_id: id });
+  SCRIPT = data.script;
+  $('landing').style.display = 'none';
+  $('game').style.display = 'block';
+  $('game-title').textContent = SCRIPT.title;
+  render(data.state);
+}
+
+/* ---------- rendering ---------- */
+const PHASE_SECTIONS = {
+  reading: 'phase-reading', evidence: 'phase-evidence',
+  vote: 'phase-vote', reveal: 'phase-reveal'
+};
+
+function render(state) {
+  $('phase-pill').textContent = state.phase_title +
+    (state.phase === 'evidence' ? ` · Round ${state.evidence_round}/${state.evidence_rounds}` : '');
+  $('narration').textContent = state.narration || '';
+  $('btn-next').disabled = state.phase === 'reveal';
+
+  Object.values(PHASE_SECTIONS).forEach(id => $(id).classList.add('hidden'));
+  const sec = PHASE_SECTIONS[state.phase];
+  if (sec) $(sec).classList.remove('hidden');
+
+  if (state.phase === 'reading') startTimer(state.reading_minutes);
+  else stopTimer();
+
+  if (state.phase === 'evidence') renderEvidence(state);
+  if (state.phase === 'vote') renderVote(state);
+}
+
+function startTimer(minutes) {
+  stopTimer();
+  let left = minutes * 60;
+  const tick = () => {
+    const m = String(Math.floor(left / 60)).padStart(2, '0');
+    const s = String(left % 60).padStart(2, '0');
+    $('timer').textContent = `${m}:${s}`;
+    if (left <= 0) { stopTimer(); $('timer').textContent = '⏰ Time\'s up — begin introductions.'; }
+    left--;
+  };
+  tick();
+  timerInt = setInterval(tick, 1000);
+}
+function stopTimer() { if (timerInt) { clearInterval(timerInt); timerInt = null; } }
+
+function renderEvidence(state) {
+  $('round-label').textContent = `Round ${state.evidence_round} of ${state.evidence_rounds}`;
+  $('btn-deal').disabled = state.clues_remaining_this_round === 0;
+  $('btn-deal').textContent = state.clues_remaining_this_round > 0
+    ? `Deal Clue Card (${state.clues_remaining_this_round} left)` : 'Round Complete';
+  $('btn-next-round').classList.toggle('hidden',
+    !(state.clues_remaining_this_round === 0 && state.evidence_round < state.evidence_rounds));
+  const box = $('clues');
+  box.innerHTML = '';
+  state.dealt_clues.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'clue';
+    d.innerHTML = `<h3>🂠 ${c.title}</h3><p>${c.text}</p><div class="rd">ROUND ${c.round}</div>`;
+    box.appendChild(d);
+  });
+}
+
+let voteFor = null;
+function renderVote(state) {
+  $('vote-progress').textContent = `(${state.votes_cast}/${state.player_count} votes cast)`;
+  voteFor = null;
+  $('vote-step1').classList.remove('hidden');
+  $('vote-step2').classList.add('hidden');
+  const grid = $('vote-chars');
+  grid.innerHTML = '';
+  SCRIPT.characters.forEach(c => {
+    const d = charCard(c);
+    d.onclick = () => pickSuspects(c);
+    grid.appendChild(d);
+  });
+}
+function pickSuspects(voter) {
+  voteFor = voter;
+  $('vote-step1').classList.add('hidden');
+  $('vote-step2').classList.remove('hidden');
+  $('vote-who').textContent = `${voter.name}, who killed Julian? Choose, confirm — then say nothing.`;
+  const grid = $('vote-suspects');
+  grid.innerHTML = '';
+  SCRIPT.characters.forEach(c => {
+    const d = charCard(c);
+    d.onclick = async () => {
+      if (!confirm(`${voter.name} accuses ${c.name}. Lock it in?`)) return;
+      const state = await api('/api/vote', { voter_id: voteFor.id, accused_id: c.id });
+      render(state);
+    };
+    grid.appendChild(d);
+  });
+}
+function charCard(c) {
+  const d = document.createElement('div');
+  d.className = 'char-card';
+  d.innerHTML = `<h3>${c.name}</h3><div class="role">${c.role}</div>`;
+  return d;
+}
+
+/* ---------- actions ---------- */
+$('btn-next').onclick = async () => {
+  const label = {lobby:'Begin reading?', reading:'End reading and start introductions?',
+    introductions:'Begin evidence rounds?', evidence:'Move to open discussion?',
+    discussion:'Call the vote?', vote:'Proceed to the reveal?'}[(await api('/api/state')).phase];
+  if (!confirm(label || 'Advance?')) return;
+  render(await api('/api/phase/next', null, 'POST'));
+};
+$('btn-deal').onclick = async () => {
+  const r = await api('/api/clue/deal', null, 'POST');
+  render(r.state);
+};
+$('btn-next-round').onclick = async () => render(await api('/api/evidence/next-round', null, 'POST'));
+$('btn-reveal').onclick = async () => {
+  $('btn-reveal').disabled = true;
+  $('btn-reveal').textContent = 'Consulting the truth…';
+  const r = await api('/api/reveal', null, 'POST');
+  $('reveal-text').textContent = r.reveal;
+  $('reveal-text').classList.remove('hidden');
+  $('btn-reveal').classList.add('hidden');
+};
+$('btn-reset').onclick = async () => {
+  if (!confirm('End this game and return to the lobby?')) return;
+  await api('/api/session/reset', {});
+  location.reload();
+};
+
+/* ---------- private booth ---------- */
+let boothChar = null;
+$('btn-booth').onclick = () => {
+  $('booth').style.display = 'block';
+  $('booth-pick').classList.remove('hidden');
+  $('booth-room').classList.add('hidden');
+  const grid = $('booth-chars');
+  grid.innerHTML = '';
+  SCRIPT.characters.forEach(c => {
+    const d = charCard(c);
+    d.onclick = () => enterBooth(c);
+    grid.appendChild(d);
+  });
+};
+async function enterBooth(c) {
+  boothChar = c;
+  $('booth-pick').classList.add('hidden');
+  $('booth-room').classList.remove('hidden');
+  $('booth-name').textContent = `${c.name} — ${c.role}`;
+  $('booth-booklet').textContent = 'Unsealing your booklet…';
+  $('booth-chat').innerHTML = '';
+  showTab('booklet');
+  const r = await api(`/api/booklet/${c.id}`);
+  $('booth-booklet').textContent = r.booklet;
+}
+function showTab(which) {
+  $('booth-booklet').classList.toggle('hidden', which !== 'booklet');
+  $('booth-ask').classList.toggle('hidden', which !== 'ask');
+  $('tab-booklet').classList.toggle('primary', which === 'booklet');
+  $('tab-ask').classList.toggle('primary', which === 'ask');
+}
+$('tab-booklet').onclick = () => showTab('booklet');
+$('tab-ask').onclick = () => showTab('ask');
+
+async function ask() {
+  const q = $('ask-input').value.trim();
+  if (!q || !boothChar) return;
+  $('ask-input').value = '';
+  const chat = $('booth-chat');
+  chat.insertAdjacentHTML('beforeend', `<div class="qa-q">You: ${q.replace(/</g,'&lt;')}</div><div class="qa-a spinner">Keeper ponders…</div>`);
+  chat.scrollTop = chat.scrollHeight;
+  try {
+    const r = await api('/api/ask', { character_id: boothChar.id, question: q });
+    chat.lastElementChild.remove();
+    const flag = r.leak_blocked ? ' <span style="color:var(--red)">(spoiler intercepted)</span>' : '';
+    chat.insertAdjacentHTML('beforeend',
+      `<div class="qa-a">🕯️ ${r.answer.replace(/</g,'&lt;')}${flag}</div>
+       <div class="qa-src">sources: ${r.citations.join(', ')}</div>`);
+  } catch(e) { chat.lastElementChild.textContent = 'Keeper is silent. Try again.'; }
+  chat.scrollTop = chat.scrollHeight;
+}
+$('btn-ask').onclick = ask;
+$('ask-input').addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
+
+$('booth-clear').onclick = () => {
+  boothChar = null;
+  $('booth-chat').innerHTML = '';
+  $('booth-booklet').textContent = '';
+  $('booth').style.display = 'none';
+};
+
+loadScripts();
+</script>
+</body>
+</html>
