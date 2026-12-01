@@ -53,6 +53,21 @@ click through the full flow: `KEEPER_MOCK_LLM=1 uvicorn app.main:app`.
 | Moonshot/Kimi | `https://api.moonshot.cn/v1` | `moonshot-v1-32k` |
 | OpenAI | `https://api.openai.com/v1` | `gpt-4o-mini` |
 
+## Deploy to Hugging Face Spaces (free, no credit card)
+
+1. Create a Hugging Face account → **New Space** → SDK: **Docker** (blank template), name it `keeper`, Public.
+2. Push this repo to the Space's git remote:
+   ```bash
+   git remote add hf https://huggingface.co/spaces/<your-username>/keeper
+   git push hf main        # username + access token (hf.co/settings/tokens, write role)
+   ```
+3. In the Space's **Settings → Variables and secrets**, add `LLM_API_KEY`
+   (and optionally `LLM_BASE_URL`, `LLM_MODEL` — defaults are DeepSeek).
+4. Your game is live at `https://<your-username>-keeper.hf.space`.
+
+Free Spaces sleep after 48h of inactivity and wake on the next visit —
+open the URL once before demo night to warm it up.
+
 ## Deploy to Render
 
 1. Push this `keeper/` folder to a GitHub repo.
