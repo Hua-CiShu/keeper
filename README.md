@@ -53,6 +53,18 @@ click through the full flow: `KEEPER_MOCK_LLM=1 uvicorn app.main:app`.
 | Moonshot/Kimi | `https://api.moonshot.cn/v1` | `moonshot-v1-32k` |
 | OpenAI | `https://api.openai.com/v1` | `gpt-4o-mini` |
 
+## Deploy to Streamlit Community Cloud (free, no credit card)
+
+The repo includes `streamlit_app.py` — a second console over the same AI core.
+
+1. Go to https://share.streamlit.io and sign in with GitHub.
+2. **Create app** → repo `Hua-CiShu/keeper`, branch `main`, file `streamlit_app.py`.
+3. In **Advanced settings → Secrets**, add:
+   ```toml
+   LLM_API_KEY = "sk-your-key-here"
+   ```
+4. Deploy — your game is live at `https://<app-name>.streamlit.app`.
+
 ## Deploy to Hugging Face Spaces (free, no credit card)
 
 1. Create a Hugging Face account → **New Space** → SDK: **Docker** (blank template), name it `keeper`, Public.
