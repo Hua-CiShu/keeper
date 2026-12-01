@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Optional
+
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -9,7 +11,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import engine, rag
+from . import engine, rag, rooms
 from .script_loader import list_packs, load_pack
 
 app = FastAPI(title="Keeper — AI Game Master")
@@ -151,9 +153,227 @@ def api_reset():
     return {"ok": True}
 
 
+@app.get("/live")
+def live():
+    return FileResponse(STATIC_DIR / "live.html")
+
+
 @app.get("/")
 def index():
     return FileResponse(STATIC_DIR / "index.html")
 
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+# ================= Keeper Live (multiplayer rooms) ==========================
+
+class CreateRoomRequest(BaseModel):
+    script_id: str
+    name: str
+    character_id: str
+
+
+class JoinRoomRequest(BaseModel):
+    name: str
+    character_id: str
+
+
+class RoomAskRequest(BaseModel):
+    question: str
+    token: str
+
+
+class RoomVoteRequest(BaseModel):
+    accused_id: str
+    token: str
+
+
+def _err(e: ValueError) -> HTTPException:
+    msg = str(e)
+    if "not found" in msg:
+        return HTTPException(404, msg)
+    if "token" in msg or "host" in msg:
+        return HTTPException(403, msg)
+    return HTTPException(409, msg)
+
+
+def _script_meta(pack) -> dict:
+    return {
+        "id": pack.id,
+        "title": pack.title,
+        "tagline": pack.tagline,
+        "characters": pack.characters,
+        "reading_minutes": pack.reading_minutes,
+    }
+
+
+def _room_state(room: rooms.Room, player: dict) -> dict:
+    state = room.game.state()
+    state["you"] = {
+        "name": player["name"],
+        "character_id": player["character_id"],
+        "is_host": player["is_host"],
+        "has_voted": player["character_id"] in room.game.votes,
+    }
+    state["players"] = room.public_players()
+    state["room_code"] = room.code
+    state["script"] = _script_meta(room.pack)
+    return state
+
+
+@app.get("/api/scripts/{script_id}")
+def api_script_meta(script_id: str):
+    try:
+        return _script_meta(load_pack(script_id))
+    except (FileNotFoundError, ValueError, KeyError) as e:
+        raise HTTPException(404, f"Cannot load script '{script_id}': {e}")
+
+
+@app.post("/api/rooms")
+def api_create_room(req: CreateRoomRequest):
+    try:
+        room, player = rooms.create_room(req.script_id, req.name, req.character_id)
+    except (ValueError, FileNotFoundError, KeyError) as e:
+        raise _err(ValueError(str(e)))
+    return {"code": room.code, "token": player["token"], "state": _room_state(room, player)}
+
+
+@app.get("/api/rooms/{code}/info")
+def api_room_info(code: str):
+    try:
+        room = rooms.get_room(code)
+    except ValueError as e:
+        raise _err(e)
+    return {
+        "code": room.code,
+        "script": _script_meta(room.pack),
+        "players": room.public_players(),
+        "capacity": len(room.pack.characters),
+    }
+
+
+@app.post("/api/rooms/{code}/join")
+def api_join_room(code: str, req: JoinRoomRequest):
+    try:
+        room, player = rooms.join_room(code, req.name, req.character_id)
+    except ValueError as e:
+        raise _err(e)
+    return {"code": room.code, "token": player["token"], "state": _room_state(room, player)}
+
+
+def _auth_room(code: str, token: str | None) -> tuple[rooms.Room, dict]:
+    try:
+        room = rooms.get_room(code)
+        player = rooms.auth(room, token)
+    except ValueError as e:
+        raise _err(e)
+    return room, player
+
+
+@app.get("/api/rooms/{code}/state")
+def api_room_state(code: str, token: Optional[str] = None):
+    room, player = _auth_room(code, token)
+    return _room_state(room, player)
+
+
+@app.post("/api/rooms/{code}/phase")
+def api_room_phase(code: str, token: str):
+    room, player = _auth_room(code, token)
+    try:
+        rooms.require_host(player)
+        room.game.advance()
+    except ValueError as e:
+        raise _err(e)
+    return _room_state(room, player)
+
+
+@app.post("/api/rooms/{code}/clue/deal")
+def api_room_deal(code: str, token: str):
+    room, player = _auth_room(code, token)
+    try:
+        rooms.require_host(player)
+        result = room.game.deal_next_clue()
+    except ValueError as e:
+        raise _err(e)
+    return {"clue": result["clue"], "state": _room_state(room, player)}
+
+
+@app.post("/api/rooms/{code}/evidence/next-round")
+def api_room_next_round(code: str, token: str):
+    room, player = _auth_room(code, token)
+    try:
+        rooms.require_host(player)
+        room.game.next_evidence_round()
+    except ValueError as e:
+        raise _err(e)
+    return _room_state(room, player)
+
+
+@app.get("/api/rooms/{code}/booklet")
+def api_room_booklet(code: str, token: Optional[str] = None):
+    room, player = _auth_room(code, token)
+    return {
+        "character_id": player["character_id"],
+        "booklet": rag.booklet_for(room.pack, player["character_id"]),
+    }
+
+
+@app.post("/api/rooms/{code}/ask")
+def api_room_ask(code: str, req: RoomAskRequest):
+    room, player = _auth_room(code, req.token)
+    try:
+        return room.game.ask(player["character_id"], req.question)
+    except ValueError as e:
+        raise _err(e)
+
+
+@app.post("/api/rooms/{code}/table/ask")
+def api_room_table_ask(code: str, req: RoomAskRequest):
+    room, player = _auth_room(code, req.token)
+    try:
+        room.game.table_ask(req.question)
+    except ValueError as e:
+        raise _err(e)
+    return _room_state(room, player)
+
+
+@app.post("/api/rooms/{code}/table/nudge")
+def api_room_nudge(code: str, token: str):
+    room, player = _auth_room(code, token)
+    try:
+        room.game.nudge()
+    except ValueError as e:
+        raise _err(e)
+    return _room_state(room, player)
+
+
+@app.post("/api/rooms/{code}/vote")
+def api_room_vote(code: str, req: RoomVoteRequest):
+    room, player = _auth_room(code, req.token)
+    try:
+        room.game.cast_vote(player["character_id"], req.accused_id)
+    except ValueError as e:
+        raise _err(e)
+    return _room_state(room, player)
+
+
+@app.post("/api/rooms/{code}/reveal")
+def api_room_reveal(code: str, token: str):
+    room, player = _auth_room(code, token)
+    try:
+        result = room.game.generate_reveal()
+    except ValueError as e:
+        raise _err(e)
+    return {"reveal": result["reveal"], "state": _room_state(room, player)}
+
+
+@app.post("/api/rooms/{code}/reset")
+def api_room_reset(code: str, token: str):
+    room, player = _auth_room(code, token)
+    try:
+        rooms.require_host(player)
+    except ValueError as e:
+        raise _err(e)
+    rooms.destroy_room(code)
+    return {"ok": True}

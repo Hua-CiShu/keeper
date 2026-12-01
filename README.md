@@ -53,6 +53,19 @@ click through the full flow: `KEEPER_MOCK_LLM=1 uvicorn app.main:app`.
 | Moonshot/Kimi | `https://api.moonshot.cn/v1` | `moonshot-v1-32k` |
 | OpenAI | `https://api.openai.com/v1` | `gpt-4o-mini` |
 
+## Keeper Live (multiplayer)
+
+`app/static/live.html` (served at `/live`) is the online edition: create or
+join a room with a 6-letter code, pick a character (bound to your token at
+join — booklets and private Q&A are enforced server-side, no honor system),
+and play from your own phone or laptop. State syncs by 2-second polling;
+the room creator is the host and drives phase advances and clue dealing.
+
+Rooms live in memory like the single-device session, so a server restart
+(or free-tier sleep) clears them — acceptable for a hosted demo night.
+The Streamlit build (`streamlit_app.py`) remains a single-device console
+and is not used for multiplayer.
+
 ## Deploy to Streamlit Community Cloud (free, no credit card)
 
 The repo includes `streamlit_app.py` — a second console over the same AI core.
