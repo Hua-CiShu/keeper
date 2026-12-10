@@ -1,0 +1,219 @@
+[
+  {
+    "id": "public-setting-1",
+    "scope": "public",
+    "source": "setting.md",
+    "chars": 168,
+    "preview": "## 今晚的场合"
+  },
+  {
+    "id": "public-setting-2",
+    "scope": "public",
+    "source": "setting.md",
+    "chars": 464,
+    "preview": "## 所有人都知道的事"
+  },
+  {
+    "id": "public-setting-3",
+    "scope": "public",
+    "source": "setting.md",
+    "chars": 516,
+    "preview": "## 今晚的流程"
+  },
+  {
+    "id": "char-alice_green-1",
+    "scope": "character:alice_green",
+    "source": "alice_green.md",
+    "chars": 247,
+    "preview": "## 你是谁"
+  },
+  {
+    "id": "char-alice_green-2",
+    "scope": "character:alice_green",
+    "source": "alice_green.md",
+    "chars": 244,
+    "preview": "## 你眼中的今晚"
+  },
+  {
+    "id": "char-alice_green-3",
+    "scope": "character:alice_green",
+    "source": "alice_green.md",
+    "chars": 154,
+    "preview": "## 你的秘密（只有你知道）"
+  },
+  {
+    "id": "char-alice_green-4",
+    "scope": "character:alice_green",
+    "source": "alice_green.md",
+    "chars": 96,
+    "preview": "## 你的目标"
+  },
+  {
+    "id": "char-alice_green-5",
+    "scope": "character:alice_green",
+    "source": "alice_green.md",
+    "chars": 248,
+    "preview": "## 你的说辞（掩护身份）"
+  },
+  {
+    "id": "char-alice_green-6",
+    "scope": "character:alice_green",
+    "source": "alice_green.md",
+    "chars": 590,
+    "preview": "## 应对教练（重要）"
+  },
+  {
+    "id": "char-alice_green-7",
+    "scope": "character:alice_green",
+    "source": "alice_green.md",
+    "chars": 54,
+    "preview": "## 一句话记住"
+  },
+  {
+    "id": "char-alice_huang-1",
+    "scope": "character:alice_huang",
+    "source": "alice_huang.md",
+    "chars": 292,
+    "preview": "## 你是谁"
+  },
+  {
+    "id": "char-alice_huang-2",
+    "scope": "character:alice_huang",
+    "source": "alice_huang.md",
+    "chars": 407,
+    "preview": "## 你眼中的经过"
+  },
+  {
+    "id": "char-alice_huang-3",
+    "scope": "character:alice_huang",
+    "source": "alice_huang.md",
+    "chars": 268,
+    "preview": "## 你的秘密"
+  },
+  {
+    "id": "char-alice_huang-4",
+    "scope": "character:alice_huang",
+    "source": "alice_huang.md",
+    "chars": 185,
+    "preview": "## 你的目标"
+  },
+  {
+    "id": "char-alice_huang-5",
+    "scope": "character:alice_huang",
+    "source": "alice_huang.md",
+    "chars": 155,
+    "preview": "## 你可能会被怀疑的地方"
+  },
+  {
+    "id": "char-jc-1",
+    "scope": "character:jc",
+    "source": "jc.md",
+    "chars": 208,
+    "preview": "## 我是谁"
+  },
+  {
+    "id": "char-jc-2",
+    "scope": "character:jc",
+    "source": "jc.md",
+    "chars": 362,
+    "preview": "## 我经历的事"
+  },
+  {
+    "id": "char-jc-3",
+    "scope": "character:jc",
+    "source": "jc.md",
+    "chars": 236,
+    "preview": "## 我的秘密"
+  },
+  {
+    "id": "char-jc-4",
+    "scope": "character:jc",
+    "source": "jc.md",
+    "chars": 303,
+    "preview": "## 我想要的"
+  },
+  {
+    "id": "char-jc-5",
+    "scope": "character:jc",
+    "source": "jc.md",
+    "chars": 190,
+    "preview": "## 我可能显得可疑的地方"
+  },
+  {
+    "id": "char-vincent_chow-1",
+    "scope": "character:vincent_chow",
+    "source": "vincent_chow.md",
+    "chars": 207,
+    "preview": "## 我是谁"
+  },
+  {
+    "id": "char-vincent_chow-2",
+    "scope": "character:vincent_chow",
+    "source": "vincent_chow.md",
+    "chars": 616,
+    "preview": "## 我经历的事"
+  },
+  {
+    "id": "char-vincent_chow-3",
+    "scope": "character:vincent_chow",
+    "source": "vincent_chow.md",
+    "chars": 275,
+    "preview": "## 我的秘密"
+  },
+  {
+    "id": "char-vincent_chow-4",
+    "scope": "character:vincent_chow",
+    "source": "vincent_chow.md",
+    "chars": 203,
+    "preview": "## 我想要的"
+  },
+  {
+    "id": "char-vincent_chow-5",
+    "scope": "character:vincent_chow",
+    "source": "vincent_chow.md",
+    "chars": 179,
+    "preview": "## 我为什么看起来可疑"
+  },
+  {
+    "id": "referee-truth-1",
+    "scope": "referee",
+    "source": "truth.md",
+    "chars": 754,
+    "preview": "## 一、真相全解（完整解答）"
+  },
+  {
+    "id": "referee-truth-2",
+    "scope": "referee",
+    "source": "truth.md",
+    "chars": 519,
+    "preview": "## 二、核心机制 / 诡计"
+  },
+  {
+    "id": "referee-truth-3",
+    "scope": "referee",
+    "source": "truth.md",
+    "chars": 650,
+    "preview": "## 三、完整时间线"
+  },
+  {
+    "id": "referee-truth-4",
+    "scope": "referee",
+    "source": "truth.md",
+    "chars": 1136,
+    "preview": "## 四、每个角色的真实处境"
+  },
+  {
+    "id": "referee-truth-5",
+    "scope": "referee",
+    "source": "truth.md",
+    "chars": 924,
+    "preview": "## 五、决定性线索 vs 红鲱鱼"
+  },
+  {
+    "id": "referee-truth-6",
+    "scope": "referee",
+    "source": "truth.md",
+    "chars": 396,
+    "preview": "## 六、最终揭晓指引（给主持人 Mills）"
+  }
+]

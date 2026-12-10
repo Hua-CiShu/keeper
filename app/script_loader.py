@@ -40,6 +40,10 @@ class ScriptPack:
     evidence_rounds: int
     guarded_facts: list[str]
     murderer: str
+    vote_question: str = "Who is the murderer?"
+    premise: str = ""
+    dm_identity: str = ""
+    dm_voice: str = ""
     chunks: list[Chunk] = field(default_factory=list)
 
     def character_ids(self) -> list[str]:
@@ -71,6 +75,10 @@ def load_pack(script_id: str) -> ScriptPack:
         evidence_rounds=meta.get("evidence_rounds", 2),
         guarded_facts=meta.get("guarded_facts", []),
         murderer=meta["murderer"],
+        vote_question=meta.get("vote_question", "Who is the murderer?"),
+        premise=meta.get("premise", ""),
+        dm_identity=meta.get("dm_identity", ""),
+        dm_voice=meta.get("dm_voice", ""),
     )
 
     for md in sorted((root / "public").glob("*.md")):

@@ -1,0 +1,74 @@
+{
+  "playable_characters": [
+    {
+      "id": "jc",
+      "name": "JC",
+      "role": "香港某大学教授，黄仁勋二十余年故交，被学校派往美伟达做合作研究",
+      "public_blurb": "他与黄仁勋相交二十余载，八个月前在苏黎世峰会上见过一些事，却始终不愿为了包庇老友而当众撒谎。"
+    },
+    {
+      "id": "alice_green",
+      "name": "Alice Green",
+      "role": "44岁，中国国际公司高管，深度参与美伟达芯片采购谈判",
+      "public_blurb": "她以工作伙伴的身份与黄仁勋公开往来，对芯片了如指掌，是全场最从容也最可疑的那位。"
+    },
+    {
+      "id": "vincent_chow",
+      "name": "Vincent Chow（周文森）",
+      "role": "美伟达董事会成员、大股东",
+      "public_blurb": "他手握大把股份，也手握一叠照片，三个月前的一场酒会后，他开始悄悄布局。"
+    },
+    {
+      "id": "alice_huang",
+      "name": "“Alice Huang”（真名 Mandy So，苏曼）",
+      "role": "38岁，Mills的闺蜜，长期暗恋黄仁勋",
+      "public_blurb": "她高调使用“Alice Huang”这个化名出入社交场合，如今所有证据都指向她，她却坚称自己从未上位。"
+    }
+  ],
+  "npcs": [
+    {
+      "name": "黄仁勋",
+      "role": "美伟达CEO，66岁，今晚沉默的男主人，真正的小三另有其人"
+    },
+    {
+      "name": "Mills",
+      "role": "黄仁勋的妻子，今晚的召集者与主持者，手握匿名信誓要查明小三身份"
+    }
+  ],
+  "core_mystery": "Mills收到的匿名信里说的“Alice”到底是谁——是公开使用“Alice Huang”之名的Mandy，还是真正与黄仁勋幽会的Alice Green？",
+  "culprit_id": "alice_green",
+  "timeline": [
+    {
+      "date": "一年前",
+      "event": "Alice Green所在公司与美伟达签订大额芯片采购合同，她与黄仁勋在谈判中熟识，关系越界。"
+    },
+    {
+      "date": "八个月前",
+      "event": "苏黎世芯片峰会。黄仁勋与Alice Green同进同出，散场后同车离开——JC在场目击，未多想。"
+    },
+    {
+      "date": "五个月前",
+      "event": "Mandy开始以“Alice Huang”之名混迹黄仁勋的社交圈，并刻意留下痕迹。"
+    },
+    {
+      "date": "三个月前",
+      "event": "酒会上黄仁勋当众喊“Alice”（叫的是Alice Green）。Vincent听到，起意布局。"
+    },
+    {
+      "date": "六周前",
+      "event": "Vincent雇佣私家侦探。侦探锁定“Alice Huang”，提交的报告里把两位Alice的行踪混写在一起。"
+    },
+    {
+      "date": "3月14日晚",
+      "event": "Vincent安排Mandy到半岛酒店“偶遇”黄仁勋并摆拍。但黄仁勋当晚根本不在香港——他在深圳与Alice Green共进私人晚餐（次日参观产线）。"
+    },
+    {
+      "date": "两周前",
+      "event": "Mills收到匿名信。"
+    },
+    {
+      "date": "今晚",
+      "event": "Mills召集JC、Alice Green、Vincent、“Alice Huang”四人到家宴，当众查案。"
+    }
+  ]
+}

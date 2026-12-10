@@ -51,13 +51,7 @@ def api_start(req: StartRequest):
     session = engine.start_session(pack)
     return {
         "state": session.state(),
-        "script": {
-            "id": pack.id,
-            "title": pack.title,
-            "tagline": pack.tagline,
-            "characters": pack.characters,
-            "reading_minutes": pack.reading_minutes,
-        },
+        "script": _script_meta(pack),
     }
 
 
@@ -205,6 +199,8 @@ def _script_meta(pack) -> dict:
         "tagline": pack.tagline,
         "characters": pack.characters,
         "reading_minutes": pack.reading_minutes,
+        "vote_question": pack.vote_question,
+        "premise": pack.premise,
     }
 
 

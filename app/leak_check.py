@@ -25,7 +25,8 @@ SAFE_FALLBACK = (
 
 
 def _normalize(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", text.lower())
+    # \w covers CJK characters too, so guarded facts work in any language.
+    return re.sub(r"[^\w]+", " ", text.lower())
 
 
 def _rule_check(answer: str, pack: ScriptPack) -> str | None:

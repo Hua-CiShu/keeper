@@ -96,7 +96,16 @@ class GameSession:
         return base
 
     def _persona(self) -> str:
-        return DM_PERSONA.format(title=self.pack.title)
+        base = DM_PERSONA.format(title=self.pack.title)
+        if self.pack.dm_identity:
+            base += (
+                f" Tonight you host in the person of {self.pack.dm_identity}"
+                + (f" — {self.pack.dm_voice}." if self.pack.dm_voice else ".")
+                + " Stay in that voice in everything you say."
+            )
+        if self.pack.premise:
+            base += f" The premise of tonight's game: {self.pack.premise}"
+        return base
 
     def character_name(self, cid: str) -> str:
         for c in self.pack.characters:

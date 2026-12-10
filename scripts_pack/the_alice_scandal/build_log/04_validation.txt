@@ -1,0 +1,25 @@
+PASS structural load: 31 chunks, characters=['jc', 'alice_green', 'vincent_chow', 'alice_huang'], murderer=alice_green
+PASS guarded-fact scan of innocent booklets
+LLM audit:
+**（1）能否仅凭线索推出真凶？**
+
+能，但需要跨过一道“同名误导”的坎。关键推理链：
+
+- 匿名信/照片指向“Alice Huang”，但**行程单**证明3月14日黄仁勋在深圳、当晚不在香港 → 半岛酒店“偶遇”是摆拍，照片不能证明黄与“Alice Huang”有私情。
+- **便签“J., 老地方，周二。——A.G.”** + 书房日历“每周二例行应酬” → 真Alice缩写是 **A.G.**，不是“Alice Huang”（H）。
+- **苏黎世差旅记录**：黄与 **Alice Green** 连座；**香水杯痕**（Byredo无人区玫瑰）正是Alice Green常用款 → 真Alice = Alice Green。
+- **套房担保是Vincent的卡、手镯付款签名是Vincent** → 指向Vincent在伪造“Alice Huang”这条线，是布局者而非真凶关联人。
+
+所以：**真小三/情感线对象是Alice Green**；**Vincent是伪造证据、制造丑闻的操盘手**。线索足以让细心玩家区分“Alice Huang（苏曼，被摆拍的道具）”与“Alice Green（A.G.，真对象）”。结论：**可解**，但依赖玩家注意到“H vs G”和“周二便签”这两个细节，属于中等偏难、公平的推理。
+
+**（2）无辜者手册是否泄题？**
+
+- **JC手册**：明确写“苏黎世那晚我看到的 Alice，不是这位苏曼”，并点出“便签落款”可引查——这几乎把“真Alice是另一个人”直接说破，**泄题偏重**。虽未直接点名Alice Green，但已把核心误导拆掉。
+- **Vincent手册**：自曝寄信、拍照、买手镯、订套房，并说“我盯上的女人可能根本不是我要找的那个人”——这是把“Alice Huang是假靶子”直接告诉玩家，**泄题严重**。
+- **苏曼手册**：说明3月14日黄未出现、自己被摆拍，属于合理自辩信息，但配合行程单会加速排除，**轻度泄题**。
+
+总体：**多本手册合起来基本把答案摊开**，尤其Vincent本几乎等于凶手/操盘手自白。
+
+**（3）一行判决：**
+
+**NEEDS FIX** —— 线索本身可解且公平，但Vincent手册自曝布局、JC手册点破“两个Alice”，无辜本泄题过重；建议删去Vincent“我可能打空”的自省、弱化JC“不是这位苏曼”的直白表述，把“A.G.

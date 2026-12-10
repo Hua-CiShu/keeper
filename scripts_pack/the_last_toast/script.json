@@ -4,6 +4,8 @@
   "reading_minutes": 8,
   "evidence_rounds": 2,
   "murderer": "marcus",
+  "vote_question": "Who killed Julian Cross?",
+  "premise": "Julian Cross, founder of Crosshill Vineyard, collapsed mid-toast at his anniversary dinner — poisoned. The four guests are the only suspects.",
   "guarded_facts": [
     "marcus is the murderer",
     "marcus is the killer",

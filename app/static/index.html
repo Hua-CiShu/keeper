@@ -357,7 +357,7 @@ function pickSuspects(voter) {
   voteFor = voter;
   $('vote-step1').classList.add('hidden');
   $('vote-step2').classList.remove('hidden');
-  $('vote-who').textContent = `${voter.name}, who killed Julian? Choose, confirm — then say nothing.`;
+  $('vote-who').textContent = `${voter.name} — ${SCRIPT.vote_question || 'Who is guilty?'} Choose, confirm — then say nothing.`;
   const grid = $('vote-suspects');
   grid.innerHTML = '';
   SCRIPT.characters.forEach(c => {

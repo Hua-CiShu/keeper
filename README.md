@@ -111,7 +111,36 @@ Gathering → Reading (timed, private booth) → Introductions →
 Evidence rounds ×2 (tap to deal clue cards) → Discussion →
 Vote (private, honor system) → AI Reveal.
 
-## Writing your own script pack
+## Generate a script pack from a story
+
+`tools/generate_pack.py` turns any raw story into a complete, playable
+script pack — this is how the RAG knowledge base is formed:
+
+```bash
+python -m tools.generate_pack stories/the_alice_scandal/story_zh.md \
+    --slug the_alice_scandal --title "谁是 Alice"
+```
+
+Five inspectable stages, all saved under `scripts_pack/<slug>/build_log/`:
+
+1. **analysis** — playable cast vs NPCs, core mystery, culprit, timeline
+2. **design** — per-character secrets/goals, clue chain (with red herrings),
+   vote question, DM persona, guarded facts for the spoiler firewall
+3. **artifacts** — `public/setting.md`, `referee/truth.md`, one private
+   booklet per character (each generated knowing only its own knowledge —
+   the same information isolation the game enforces), and `script.json`
+4. **validation** — structural load, guarded-fact scan of innocent
+   booklets, and an LLM solvability audit
+5. **chunks** — the scope-tagged RAG chunk map (`05_chunks.json`): exactly
+   what the DM's retrieval layer will serve, per scope
+
+Optional pack metadata (see `the_last_toast` or a generated pack):
+`vote_question`, `premise`, `dm_identity`/`dm_voice` (in-fiction host
+persona), `guarded_facts`.
+
+> **Players:** never read `referee/` or `build_log/` — they contain the truth.
+
+## Writing your own script pack by hand
 
 Copy `scripts_pack/the_last_toast/` and edit:
 
@@ -120,3 +149,6 @@ Copy `scripts_pack/the_last_toast/` and edit:
 - `public/*.md` — known to everyone
 - `characters/<id>.md` — private booklet for that character
 - `referee/*.md` — the full truth; never served to players
+
+Demo content is fictional; any resemblance to real persons is for
+classroom satire only.
