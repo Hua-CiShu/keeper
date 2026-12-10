@@ -82,6 +82,14 @@
   .vote-note { color: var(--dim); font-style: italic; margin-top: 10px; }
   #reveal-body { background: var(--panel); border: 1px solid var(--gold-dim); border-radius: 6px;
                  padding: 22px; line-height: 1.8; white-space: pre-wrap; margin-top: 16px; }
+  #gen-story { width: 100%; background: var(--panel2); border: 1px solid var(--line);
+               color: var(--text); padding: 11px 13px; font-family: inherit;
+               font-size: 14px; border-radius: 3px; resize: vertical; line-height: 1.6; }
+  #gen-log { background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+             padding: 12px 14px; max-height: 240px; overflow-y: auto;
+             font-size: 13px; line-height: 1.8; color: var(--dim); }
+  #gen-log .stage { color: var(--gold); }
+  #gen-log .done-flag { color: #6aa84f; font-weight: bold; }
   .hidden { display: none !important; }
   .spinner { color: var(--dim); font-style: italic; }
   .err { color: var(--red); font-size: 14px; margin: 8px 0; }
@@ -121,6 +129,20 @@
     <div class="err hidden" id="join-err"></div>
     <div style="margin-top:16px"><button class="primary" id="btn-join">Join Room</button></div>
   </div>
+  <div class="divider-or">— or —</div>
+
+  <div class="card">
+    <h2>Create your own mystery</h2>
+    <p class="hint" style="margin-bottom:4px">Paste any story. Keeper's AI analyzes it, designs the clue chain, writes every booklet and the referee's truth, then builds the knowledge base it hosts from — watch each stage happen live.</p>
+    <label>Title</label>
+    <input id="gen-title" maxlength="40" placeholder="e.g. The Alice Scandal">
+    <label>Your story (concrete details — times, places, objects — make better clues)</label>
+    <textarea id="gen-story" rows="9" placeholder="Paste your story here… (200+ characters)"></textarea>
+    <div class="err hidden" id="gen-err"></div>
+    <div style="margin-top:14px"><button class="primary" id="btn-generate">Generate Script Pack</button></div>
+    <div id="gen-progress" class="hidden" style="margin-top:14px"><div id="gen-log"></div></div>
+  </div>
+
   <a class="home-link" href="/">Playing around one laptop? Use the single-device console →</a>
 </div>
 
@@ -508,6 +530,65 @@ $('hc-reset').onclick = async () => {
   clearInterval(pollTimer);
   leaveToHome();
 };
+
+/* ---------- story generator ---------- */
+let genPoll = null, genShown = 0;
+
+$('btn-generate').onclick = async () => {
+  const err = $('gen-err');
+  err.classList.add('hidden');
+  const title = $('gen-title').value.trim();
+  const story = $('gen-story').value.trim();
+  if (!title || story.length < 200) {
+    err.textContent = 'A title and a story of 200+ characters are required.';
+    err.classList.remove('hidden');
+    return;
+  }
+  $('btn-generate').disabled = true;
+  $('btn-generate').textContent = 'Generating…';
+  $('gen-progress').classList.remove('hidden');
+  $('gen-log').innerHTML = '';
+  genShown = 0;
+  try {
+    const { job_id } = await api('/api/generate', { title, story });
+    genPoll = setInterval(() => pollGen(job_id), 2000);
+    pollGen(job_id);
+  } catch(e) {
+    err.textContent = e.detail || e.message;
+    err.classList.remove('hidden');
+    genDone();
+  }
+};
+
+async function pollGen(jobId) {
+  let job;
+  try { job = await api(`/api/generate/${jobId}`); }
+  catch(e) { return; }
+  const log = $('gen-log');
+  for (; genShown < job.log.length; genShown++) {
+    const msg = job.log[genShown];
+    const cls = msg.startsWith('Stage') ? 'stage' : '';
+    log.insertAdjacentHTML('beforeend', `<div class="${cls}">${msg.replace(/</g,'&lt;')}</div>`);
+    log.scrollTop = log.scrollHeight;
+  }
+  if (job.status === 'done') {
+    clearInterval(genPoll);
+    log.insertAdjacentHTML('beforeend',
+      `<div class="done-flag">✔ "${job.title}" is ready — select it above to create a room.</div>`);
+    genDone();
+    initHome();  // refresh script dropdown
+  } else if (job.status === 'error') {
+    clearInterval(genPoll);
+    const err = $('gen-err');
+    err.textContent = 'Generation failed: ' + (job.error || 'unknown error');
+    err.classList.remove('hidden');
+    genDone();
+  }
+}
+function genDone() {
+  $('btn-generate').disabled = false;
+  $('btn-generate').textContent = 'Generate Script Pack';
+}
 
 /* ---------- boot ---------- */
 initHome();

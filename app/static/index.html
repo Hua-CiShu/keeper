@@ -131,6 +131,22 @@
   #booth-clear { width: 100%; padding: 14px; font-size: 16px; margin-top: 24px; }
   .hidden { display: none !important; }
   .spinner { color: var(--dim); font-style: italic; }
+
+  /* story generator */
+  .gen-label { display: block; color: var(--dim); font-size: 13px; margin: 14px 0 5px; text-align: left; }
+  #gen-title, #gen-story {
+    width: 100%; background: var(--panel2); border: 1px solid var(--line); color: var(--text);
+    padding: 11px 13px; font-family: inherit; font-size: 14px; border-radius: 3px;
+  }
+  #gen-story { resize: vertical; line-height: 1.6; }
+  #gen-log {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px;
+    max-height: 260px; overflow-y: auto; text-align: left; font-size: 13px; line-height: 1.8;
+    color: var(--dim);
+  }
+  #gen-log .stage { color: var(--gold); }
+  #gen-log .done-flag { color: #6aa84f; font-weight: bold; }
+  #gen-log .fail-flag { color: var(--red); font-weight: bold; }
 </style>
 </head>
 <body>
@@ -139,6 +155,21 @@
   <h1>KEEPER</h1>
   <p class="sub">An AI game master for your murder-mystery night. Four friends, one laptop, zero hosts.</p>
   <div id="script-list"><p class="spinner">Summoning scripts…</p></div>
+
+  <div class="script-card" style="text-align:left">
+    <h2>✒️ Create your own mystery</h2>
+    <p style="font-style:normal">Paste any story below. Keeper's AI will analyze it, design the clue chain, write every character's booklet and the referee's truth — then build the knowledge base it will host from. Watch each stage happen.</p>
+    <label class="gen-label">Title</label>
+    <input id="gen-title" maxlength="40" placeholder="e.g. 谁是 Alice">
+    <label class="gen-label">Your story (the more concrete details — times, places, objects — the better)</label>
+    <textarea id="gen-story" rows="10" placeholder="Paste your story here… (200+ characters)"></textarea>
+    <div id="gen-err" style="color:var(--red);font-size:14px;margin-top:8px;display:none"></div>
+    <div style="margin-top:14px;text-align:center"><button id="btn-generate" class="primary">Generate Script Pack</button></div>
+    <div id="gen-progress" style="display:none;margin-top:16px">
+      <div id="gen-log"></div>
+    </div>
+  </div>
+
   <p style="margin-top:32px"><a href="/live" style="color:var(--gold-dim);font-size:14px">Playing online with friends? Open Keeper Live →</a></p>
 </div>
 
@@ -496,6 +527,65 @@ $('booth-clear').onclick = () => {
   $('booth-booklet').textContent = '';
   $('booth').style.display = 'none';
 };
+
+/* ---------- story generator ---------- */
+let genPoll = null, genShown = 0;
+
+$('btn-generate').onclick = async () => {
+  const err = $('gen-err');
+  err.style.display = 'none';
+  const title = $('gen-title').value.trim();
+  const story = $('gen-story').value.trim();
+  if (!title || story.length < 200) {
+    err.textContent = 'A title and a story of 200+ characters are required.';
+    err.style.display = 'block';
+    return;
+  }
+  $('btn-generate').disabled = true;
+  $('btn-generate').textContent = 'Generating…';
+  $('gen-progress').style.display = 'block';
+  $('gen-log').innerHTML = '';
+  genShown = 0;
+  try {
+    const { job_id } = await api('/api/generate', { title, story });
+    genPoll = setInterval(() => pollGen(job_id), 2000);
+    pollGen(job_id);
+  } catch(e) {
+    err.textContent = e.message || 'Failed to start generation.';
+    err.style.display = 'block';
+    genDone(false);
+  }
+};
+
+async function pollGen(jobId) {
+  let job;
+  try { job = await api(`/api/generate/${jobId}`); }
+  catch(e) { return; }
+  const log = $('gen-log');
+  for (; genShown < job.log.length; genShown++) {
+    const msg = job.log[genShown];
+    const cls = msg.startsWith('Stage') ? 'stage' : '';
+    log.insertAdjacentHTML('beforeend', `<div class="${cls}">${msg.replace(/</g,'&lt;')}</div>`);
+    log.scrollTop = log.scrollHeight;
+  }
+  if (job.status === 'done') {
+    clearInterval(genPoll);
+    log.insertAdjacentHTML('beforeend',
+      `<div class="done-flag">✔ "${job.title}" is ready — pick it above and start the night.</div>`);
+    genDone(true);
+    loadScripts();
+  } else if (job.status === 'error') {
+    clearInterval(genPoll);
+    const err = $('gen-err');
+    err.textContent = 'Generation failed: ' + (job.error || 'unknown error');
+    err.style.display = 'block';
+    genDone(false);
+  }
+}
+function genDone(ok) {
+  $('btn-generate').disabled = false;
+  $('btn-generate').textContent = 'Generate Script Pack';
+}
 
 loadScripts();
 </script>

@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import engine, rag, rooms
+from . import engine, packgen, rag, rooms
 from .script_loader import list_packs, load_pack
 
 app = FastAPI(title="Keeper — AI Game Master")
@@ -373,3 +373,55 @@ def api_room_reset(code: str, token: str):
         raise _err(e)
     rooms.destroy_room(code)
     return {"ok": True}
+
+
+# ================= Story-to-pack generation ================================
+
+import threading
+import time
+import uuid
+
+_gen_jobs: dict = {}
+
+
+class GenerateRequest(BaseModel):
+    title: str
+    story: str
+
+
+@app.post("/api/generate")
+def api_generate(req: GenerateRequest):
+    title = req.title.strip()
+    story = req.story.strip()
+    if not title:
+        raise HTTPException(400, "Title is required.")
+    if len(story) < 200:
+        raise HTTPException(400, "Story is too short to build a mystery from (200+ chars).")
+    job_id = uuid.uuid4().hex[:12]
+    slug = f"gen_{int(time.time())}"
+    job = {"status": "running", "log": [], "slug": slug, "title": title,
+           "ok": None, "error": None}
+    _gen_jobs[job_id] = job
+
+    def work():
+        try:
+            result = packgen.generate_pack(
+                story=story, slug=slug, title=title,
+                progress=lambda m: job["log"].append(m),
+            )
+            job["ok"] = result["ok"]
+            job["status"] = "done"
+        except Exception as e:  # surfaced to the UI verbatim
+            job["error"] = str(e)
+            job["status"] = "error"
+
+    threading.Thread(target=work, daemon=True).start()
+    return {"job_id": job_id}
+
+
+@app.get("/api/generate/{job_id}")
+def api_generate_status(job_id: str):
+    job = _gen_jobs.get(job_id)
+    if job is None:
+        raise HTTPException(404, "Unknown job.")
+    return job
